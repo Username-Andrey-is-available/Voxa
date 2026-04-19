@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family:
+    "Aptos",
+    "Segoe UI Variable",
+    "Segoe UI",
+    sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(31, 122, 114, 0.14), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(19, 36, 50, 0.12), transparent 25%),
+    #f4efe4;
+  color: #11202d;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.surface {
+  background: rgba(251, 248, 241, 0.88);
+  backdrop-filter: blur(12px);
+}
+
+.sidebar-surface {
+  background: linear-gradient(180deg, #132432 0%, #1a2c3b 100%);
+  color: #f5efe5;
+}
+
+.soft-border {
+  border: 1px solid rgba(17, 32, 45, 0.1);
+}

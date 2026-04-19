@@ -1,0 +1,10 @@
+node_modules
+.next
+dist
+coverage
+.turbo
+.env
+apps/backend/generated
+apps/backend/prisma/dev.db
+apps/backend/prisma/dev.db-journal
+postgres-data

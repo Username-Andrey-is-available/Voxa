@@ -1,0 +1,165 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkspaceRole {
+  OWNER
+  MEMBER
+}
+
+enum ChannelType {
+  TEXT
+  VOICE
+  STAGE
+}
+
+enum MessageType {
+  TEXT
+  SYSTEM
+}
+
+enum CallStatus {
+  ACTIVE
+  ENDED
+}
+
+model User {
+  id                    String            @id @default(cuid())
+  email                 String            @unique
+  username              String            @unique
+  passwordHash          String
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  sessions              Session[]
+  ownedWorkspaces       Workspace[]       @relation("WorkspaceOwner")
+  workspaceMemberships  WorkspaceMember[]
+  channelMemberships    ChannelMember[]
+  messages              Message[]
+  createdCallSessions   CallSession[]     @relation("CallSessionCreator")
+  callParticipants      CallParticipant[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Workspace {
+  id          String            @id @default(cuid())
+  name        String
+  slug        String            @unique
+  ownerId     String
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  owner       User              @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members     WorkspaceMember[]
+  channels    Channel[]
+  callSessions CallSession[]
+}
+
+model WorkspaceMember {
+  id          String         @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole  @default(MEMBER)
+  joinedAt    DateTime       @default(now())
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model Channel {
+  id           String          @id @default(cuid())
+  workspaceId  String
+  name         String
+  slug         String
+  type         ChannelType
+  topic        String?
+  position     Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members      ChannelMember[]
+  messages     Message[]
+  callSessions CallSession[]
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId, type])
+}
+
+model ChannelMember {
+  id            String    @id @default(cuid())
+  channelId      String
+  userId         String
+  joinedAt       DateTime @default(now())
+  lastSeenAt     DateTime?
+  lastReadMessageId String?
+  channel        Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id         String      @id @default(cuid())
+  channelId   String
+  authorId    String
+  type        MessageType @default(TEXT)
+  content     String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  channel      Channel    @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author       User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([channelId, createdAt])
+}
+
+model CallSession {
+  id            String            @id @default(cuid())
+  workspaceId   String
+  channelId     String
+  createdById   String
+  status        CallStatus        @default(ACTIVE)
+  startedAt     DateTime          @default(now())
+  endedAt       DateTime?
+  workspace     Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  channel       Channel           @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  createdBy     User              @relation("CallSessionCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  participants  CallParticipant[]
+
+  @@index([channelId, status])
+  @@index([workspaceId, status])
+}
+
+model CallParticipant {
+  id               String      @id @default(cuid())
+  callSessionId    String
+  userId           String
+  socketId         String
+  isMuted          Boolean     @default(false)
+  isCameraEnabled  Boolean     @default(false)
+  isScreenSharing  Boolean     @default(false)
+  joinedAt         DateTime    @default(now())
+  leftAt           DateTime?
+  callSession      CallSession @relation(fields: [callSessionId], references: [id], onDelete: Cascade)
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([callSessionId, userId])
+  @@index([userId])
+}
